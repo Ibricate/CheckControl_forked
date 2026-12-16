@@ -22,3 +22,28 @@ USING (VALUES
 ON target.Id = source.Id
 WHEN NOT MATCHED THEN
     INSERT (Id, Code, FnsTag, Name) VALUES (source.Id, source.Code, source.FnsTag, source.Name);
+
+
+
+INSERT INTO dbo.LimitParameterTypes (Id, Code, Name, UnitType, Description)
+VALUES 
+    (1, N'MAX_REVENUE_YEAR', N'Годовой лимит выручки по СНО', N'KOPECKS', N'Предельный доход для сохранения права на спецрежим'),
+    (2, N'MAX_SINGLE_RECEIPT', N'Лимит суммы одного чека', N'KOPECKS', N'Порог для контроля крупных операций / расчетов наличными'),
+    (3, N'MAX_REFUND_SHARE', N'Допустимая доля возвратов', N'PERCENT', N'Максимальный процент возвратов от общей выручки за период'),
+    (4, N'MAX_CASH_SHARE', N'Порог доли наличных расчетов', N'PERCENT', N'Контроль доли наличной оплаты в общем обороте');
+
+INSERT INTO dbo.ControlLimits (
+    ParameterTypeId, SellerInn, TaxSystemCode, PaymentTypeId, 
+    AmountKopecks, DecimalValue, ValidFrom, ValidTo, Comment
+)
+VALUES (
+    2,
+    NULL,
+    NULL,
+    1,
+    10000000,
+    NULL,
+    '2026-01-01T00:00:00+02:00',
+    NULL,
+    N'Лимит расчетов наличными по одному договору/чеку'
+);
