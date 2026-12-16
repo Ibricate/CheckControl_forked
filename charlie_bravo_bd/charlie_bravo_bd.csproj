@@ -98,6 +98,7 @@
   <ItemGroup>
     <Content Include="DataBase\001_create_tables.sql" />
     <Content Include="DataBase\002_seed_dictionaries.sql" />
+    <Content Include="DataBase\003_views_and_reports.sql" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
