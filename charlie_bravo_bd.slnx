@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="charlie_bravo_bd/charlie_bravo_bd.csproj" Id="93f0bfe9-c949-4ad0-98bf-53e7d5541f5c" />
+  <Project Path="src/CheckControl.Core/CheckControl.Core.csproj" />
+  <Project Path="src/CheckControl.App/CheckControl.App.csproj" />
 </Solution>
