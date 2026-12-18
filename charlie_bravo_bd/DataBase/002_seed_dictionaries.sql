@@ -1,24 +1,60 @@
-﻿MERGE dbo.TaxSystems AS target
-USING (VALUES
-    (1,  N'ОСН',              N'Общая система налогообложения'),
-    (2,  N'УСН доход',        N'Упрощённая система налогообложения (доход)'),
-    (4,  N'УСН доход-расход', N'Упрощённая система налогообложения (доход минус расход)'),
-    (8,  N'ЕНВД',             N'Единый налог на вменённый доход (архивный код ФНС)'),
-    (16, N'ЕСХН',             N'Единый сельскохозяйственный налог'),
-    (32, N'ПСН',              N'Патентная система налогообложения')
-) AS source (Code, ShortName, FullName)
-ON target.Code = source.Code
-WHEN NOT MATCHED THEN
-    INSERT (Code, ShortName, FullName) VALUES (source.Code, source.ShortName, source.FullName);
+﻿-- 1. Ежедневная аналитика по магазинам, кассам и СНО
+CREATE OR ALTER VIEW dbo.vw_DailyAnalytics AS
+WITH VatPerReceipt AS (
+    SELECT
+        ReceiptId,
+        COALESCE(SUM(CASE WHEN VatRateId NOT IN (1, 2) THEN AmountKopecks ELSE 0 END), 0) AS VatKopecks
+    FROM dbo.ReceiptVatAmounts
+    GROUP BY ReceiptId
+)
+SELECT
+    CAST(r.IssuedAt AS DATE) AS ReportDate,
+    r.SellerName,
+    r.CashboxName,
+    r.TaxSystemCode,
+    ts.ShortName AS TaxSystemName,
+    COUNT(CASE WHEN r.OperationType = 1 THEN 1 END) AS IncomeReceiptsCount,
+    COUNT(CASE WHEN r.OperationType = 2 THEN 1 END) AS ReturnReceiptsCount,
+    COALESCE(SUM(CASE WHEN r.OperationType = 1 THEN r.TotalAmountKopecks ELSE 0 END), 0) AS GrossIncomeKopecks,
+    COALESCE(SUM(CASE WHEN r.OperationType = 2 THEN r.TotalAmountKopecks ELSE 0 END), 0) AS IncomeReturnKopecks,
+    COALESCE(SUM(
+        CASE
+            WHEN r.OperationType = 1 THEN r.TotalAmountKopecks
+            WHEN r.OperationType = 2 THEN -r.TotalAmountKopecks
+            ELSE 0
+        END
+    ), 0) AS NetRevenueKopecks,
+    COALESCE(SUM(
+        CASE
+            WHEN r.OperationType = 1 THEN COALESCE(v.VatKopecks, 0)
+            WHEN r.OperationType = 2 THEN -COALESCE(v.VatKopecks, 0)
+            ELSE 0
+        END
+    ), 0) AS NetVatKopecks
+FROM dbo.Receipts r
+JOIN dbo.TaxSystems ts ON ts.Code = r.TaxSystemCode
+LEFT JOIN VatPerReceipt v ON v.ReceiptId = r.Id
+GROUP BY CAST(r.IssuedAt AS DATE), r.SellerName, r.CashboxName, r.TaxSystemCode, ts.ShortName;
+GO
 
-MERGE dbo.PaymentTypes AS target
-USING (VALUES
-    (1, N'cash',        1031, N'Наличными'),
-    (2, N'cashless',    1081, N'Безналичными'),
-    (3, N'prepayment',  1215, N'Предварительная оплата (аванс)'),
-    (4, N'postpayment', 1216, N'Последующая оплата (кредит)'),
-    (5, N'other',       1217, N'Иная форма оплаты')
-) AS source (Id, Code, FnsTag, Name)
-ON target.Id = source.Id
-WHEN NOT MATCHED THEN
-    INSERT (Id, Code, FnsTag, Name) VALUES (source.Id, source.Code, source.FnsTag, source.Name);
+-- 2. Таблица зафиксированных отчётов
+IF OBJECT_ID(N'dbo.SavedReports', N'U') IS NULL
+CREATE TABLE dbo.SavedReports (
+    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    Title NVARCHAR(200) NOT NULL,
+    PeriodStart DATE NOT NULL,
+    PeriodEnd DATE NOT NULL,
+    SellerName NVARCHAR(256) NULL,
+    TaxSystemCode INT NULL,
+    CreatedAt DATETIMEOFFSET NOT NULL DEFAULT SYSDATETIMEOFFSET(),
+    TotalIncomeKopecks BIGINT NOT NULL,
+    TotalReturnKopecks BIGINT NOT NULL,
+    NetRevenueKopecks BIGINT NOT NULL,
+    TotalVatKopecks BIGINT NOT NULL,
+    ReceiptsCount INT NOT NULL,
+    LimitExceeded BIT NOT NULL DEFAULT 0,
+    Notes NVARCHAR(500) NULL,
+    CONSTRAINT FK_SavedReports_TaxSystems
+        FOREIGN KEY (TaxSystemCode) REFERENCES dbo.TaxSystems (Code)
+);
+GO
