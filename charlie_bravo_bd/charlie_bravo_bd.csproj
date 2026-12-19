@@ -16,4 +16,12 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\src\CheckControl.Core\CheckControl.Core.csproj" />
+  </ItemGroup>
+    <ItemGroup>
+		<None Update="Samples\**\*">
+		     <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
 </Project>
