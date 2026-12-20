@@ -1,4 +1,6 @@
-﻿using System.Globalization;
+﻿using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using CheckControl.Core.Models;
@@ -20,20 +22,56 @@ public static class ReceiptMapper
             "ФД", "НомерФД", "Номер документа", "НомерДокумента",
             "FiscalDocumentNumber", "FiscalDocument", "DocumentNumber", "FD"
         },
+        ["FiscalDocType"] = new[]
+        {
+            "Тип ФД", "ТипФД", "Тип документа", "Тип фискального документа",
+            "FiscalDocType", "DocumentType"
+        },
+        ["ShiftNumber"] = new[]
+        {
+            "Номер смены", "НомерСмены", "Смена",
+            "ShiftNumber", "Shift"
+        },
         ["FiscalSign"] = new[]
         {
-            "ФПД", "Фискальный признак", "Фискальный признак документа",
-            "FiscalSign", "FiscalSignDocument", "FPD"
+            "ФП", "ФПД", "Фискальный признак", "Фискальный признак документа",
+            "FiscalSign", "FiscalSignDocument", "FPD", "FP"
         },
         ["FiscalDriveNumber"] = new[]
         {
-            "ФН", "НомерФН", "Номер фискального накопителя", "Заводской номер ФН",
+            "ФН", "Номер ФН", "НомерФН", "Номер фискального накопителя", "Заводской номер ФН",
             "FiscalDriveNumber", "FiscalDrive", "FN"
         },
         ["RegistrationNumber"] = new[]
         {
             "ККТ", "РегНомер", "Рег. номер ККТ", "Регистрационный номер ККТ", "Номер ККТ", "РНМ",
-            "RegistrationNumber", "KKT", "KktRegNumber", "KKTRegNumber"
+            "RegistrationNumber", "KKT", "KktRegNumber", "KKTRegNumber", "RNM"
+        },
+        ["ShopName"] = new[]
+        {
+            "Магазин", "Имя магазина", "ИмяМагазина", "Наименование магазина", "Торговая точка",
+            "ShopName", "StoreName", "Shop"
+        },
+        ["CashRegisterName"] = new[]
+        {
+            "Имя кассы", "ИмяКассы", "Касса", "Наименование кассы",
+            "CashRegisterName", "CashboxName", "CashRegister"
+        },
+        ["SettlementAddress"] = new[]
+        {
+            "Место расчётов", "Место расчетов", "Адрес расчетов", "Адрес расчётов",
+            "Адрес расчетов (тег 1009)", "Адрес расчётов (тег 1009)",
+            "SettlementAddress", "Address"
+        },
+        ["CashierName"] = new[]
+        {
+            "Кассир", "ФИО кассира", "Имя кассира",
+            "CashierName", "Cashier"
+        },
+        ["CashierInn"] = new[]
+        {
+            "ИНН кассира", "ИННКассира",
+            "CashierInn"
         },
         ["TaxpayerInn"] = new[]
         {
@@ -42,22 +80,23 @@ public static class ReceiptMapper
         },
         ["TaxpayerName"] = new[]
         {
-            "Наименование", "Наименование пользователя", "Наименование организации", "Покупатель",
-            "TaxpayerName", "Buyer", "Name", "Organization"
+            "Наименование", "Наименование пользователя", "Наименование организации", "Организация",
+            "TaxpayerName", "Name", "Organization"
         },
         ["SettlementDate"] = new[]
         {
-            "Дата", "Дата расчёта", "Дата расчета", "Дата и время расчёта", "ДатаВремяРасчета",
+            "Дата", "Дата/время", "Дата время", "Дата и время", "Дата расчёта", "Дата расчета",
+            "Дата и время расчёта", "ДатаВремяРасчета",
             "SettlementDate", "DateTime", "Date", "ReceiptDate"
         },
         ["OperationType"] = new[]
         {
-            "Тип", "Тип операции", "Признак расчёта", "Тип расчёта",
+            "Тип", "Тип операции", "Признак расчёта", "Признак расчета", "Тип расчёта",
             "Operation", "OperationType", "PaymentType"
         },
         ["TotalSum"] = new[]
         {
-            "Сумма", "Сумма расчёта", "Сумма расчета", "Сумма документа", "Итог",
+            "Сумма", "Сумма расчёта", "Сумма расчета", "Сумма документа", "Итог", "Итого",
             "TotalSum", "Total", "Sum"
         },
         ["CashSum"] = new[]
@@ -77,10 +116,25 @@ public static class ReceiptMapper
         },
         ["TaxationSystem"] = new[]
         {
-            "СНО", "Система налогообложения",
+            "СНО", "Система налогообложения", "Тип налогообложения",
             "TaxationSystem", "TaxSystem"
         }
     };
+
+    private static readonly string[] VatRateColumnNames =
+    {
+        "НДС 10%", "НДС 20%", "НДС 22%",
+        "НДС 10/110", "НДС 20/120", "НДС 22/122",
+        "НДС 5%", "НДС 7%",
+        "НДС 5/105", "НДС 7/107"
+    };
+
+    private static readonly string[] ZeroVatColumnNames =
+    {
+        "Без НДС", "НДС 0%"
+    };
+
+    private static readonly HashSet<string> AllVatColumnKeys = BuildVatColumnKeySet();
 
     private static readonly Dictionary<string, string> AliasToCanonical = BuildAliasMap();
 
@@ -93,9 +147,6 @@ public static class ReceiptMapper
         "MM/dd/yyyy HH:mm:ss", "MM/dd/yyyy"
     };
 
-    /// <summary>
-    /// Нормализация имени поля: нижний регистр, только буквы и цифры, «ё» → «е».
-    /// </summary>
     public static string Normalize(string name)
     {
         var builder = new StringBuilder(name.Length);
@@ -114,10 +165,6 @@ public static class ReceiptMapper
         return builder.ToString();
     }
 
-    /// <summary>
-    /// Строит чек и исходные реквизиты. Возвращает null, если запись не прошла проверку
-    /// (текст причины — в <paramref name="error"/>).
-    /// </summary>
     public static Receipt? Map(ParsedRow row, string sourceFile, out string? error)
     {
         error = null;
@@ -159,7 +206,7 @@ public static class ReceiptMapper
             return null;
         }
 
-        var warnings = new List<string>();
+        var warnings = new System.Collections.Generic.List<string>();
 
         var fiscalSign = Get(lookup, "FiscalSign").Trim();
         if (fiscalSign.Length == 0)
@@ -203,7 +250,7 @@ public static class ReceiptMapper
 
         var cash = ParseOptionalMoney(lookup, "CashSum", "наличных", warnings);
         var electronic = ParseOptionalMoney(lookup, "ElectronicSum", "безналичных", warnings);
-        var vat = ParseOptionalMoney(lookup, "VatSum", "НДС", warnings);
+        var vat = ParseVatSum(lookup, warnings);
 
         if (cash > 0 && electronic > 0 && Math.Abs(cash + electronic - total) > 0.01m)
         {
@@ -221,15 +268,31 @@ public static class ReceiptMapper
         }
 
         var operation = ParseOperation(Get(lookup, "OperationType"), warnings);
+
+        var fiscalDocType = Get(lookup, "FiscalDocType").Trim();
+        var shiftText = OnlyDigits(Get(lookup, "ShiftNumber"));
+        int? shiftNumber = int.TryParse(shiftText, out var parsedShift) && parsedShift > 0 ? parsedShift : null;
+
+        var shopName = Get(lookup, "ShopName").Trim();
+        var cashRegisterName = Get(lookup, "CashRegisterName").Trim();
+        var settlementAddress = Get(lookup, "SettlementAddress").Trim();
+        var cashierName = Get(lookup, "CashierName").Trim();
+        var cashierInn = Get(lookup, "CashierInn").Trim();
         var taxpayerName = Get(lookup, "TaxpayerName").Trim();
         var taxationSystem = Get(lookup, "TaxationSystem").Trim();
-
         var receipt = new Receipt
         {
             FiscalDocumentNumber = fiscalDocumentNumber,
+            FiscalDocType = fiscalDocType.Length > 0 ? fiscalDocType : null,
+            ShiftNumber = shiftNumber,
             FiscalSign = fiscalSign,
             FiscalDriveNumber = fiscalDrive,
             RegistrationNumber = registrationNumber,
+            ShopName = shopName.Length > 0 ? shopName : null,
+            CashRegisterName = cashRegisterName.Length > 0 ? cashRegisterName : null,
+            SettlementAddress = settlementAddress.Length > 0 ? settlementAddress : null,
+            CashierName = cashierName.Length > 0 ? cashierName : null,
+            CashierInn = cashierInn.Length > 0 ? cashierInn : null,
             TaxpayerInn = inn,
             TaxpayerName = taxpayerName.Length > 0 ? taxpayerName : null,
             OperationType = operation,
@@ -264,7 +327,7 @@ public static class ReceiptMapper
                 SourceFile = sourceFile,
                 SourceLine = row.SourceLine,
                 IsKey = canonical is "FiscalDocumentNumber" or "FiscalSign" or "FiscalDriveNumber"
-                    or "RegistrationNumber" or "TaxpayerInn",
+                    or "RegistrationNumber" or "TaxpayerInn" or "CashierInn",
                 Comment = canonical is null ? "не отображён в поля чека" : "→ " + canonical
             });
         }
@@ -279,6 +342,7 @@ public static class ReceiptMapper
         {
             return false;
         }
+
 
         var trimmed = text.Trim();
         if (DateTime.TryParseExact(trimmed, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out value))
@@ -341,11 +405,46 @@ public static class ReceiptMapper
         return decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
     }
 
+    private static decimal ParseVatSum(
+        Dictionary<string, string> lookup,
+        System.Collections.Generic.List<string> warnings)
+    {
+        var directText = Get(lookup, "VatSum");
+        if (!string.IsNullOrWhiteSpace(directText))
+        {
+            if (TryParseMoney(directText, out var directValue))
+            {
+                return directValue;
+            }
+
+            warnings.Add($"не удалось прочитать сумму НДС «{directText}»");
+            return 0m;
+        }
+
+        var totalVat = 0m;
+        foreach (var colName in VatRateColumnNames)
+        {
+            if (lookup.TryGetValue(Normalize(colName), out var cellText) && !string.IsNullOrWhiteSpace(cellText))
+            {
+                if (TryParseMoney(cellText, out var partValue))
+                {
+                    totalVat += partValue;
+                }
+                else
+                {
+                    warnings.Add($"не удалось прочитать сумму по колонке «{colName}» («{cellText}»)");
+                }
+            }
+        }
+
+        return totalVat;
+    }
+
     private static decimal ParseOptionalMoney(
         Dictionary<string, string> lookup,
         string canonical,
         string title,
-        List<string> warnings)
+        System.Collections.Generic.List<string> warnings)
     {
         var text = Get(lookup, canonical);
         if (string.IsNullOrWhiteSpace(text))
@@ -362,7 +461,9 @@ public static class ReceiptMapper
         return 0m;
     }
 
-    private static OperationType ParseOperation(string raw, List<string> warnings)
+    private static OperationType ParseOperation(
+        string raw,
+        System.Collections.Generic.List<string> warnings)
     {
         var n = Normalize(raw);
 
@@ -441,17 +542,30 @@ public static class ReceiptMapper
 
     private static string? ResolveCanonical(string fieldName)
     {
-        return AliasToCanonical.TryGetValue(Normalize(fieldName), out var canonical) ? canonical : null;
+        var normalized = Normalize(fieldName);
+        if (AliasToCanonical.TryGetValue(normalized, out var canonical))
+        {
+            return canonical;
+        }
+
+        if (AllVatColumnKeys.Contains(normalized))
+        {
+            return "VatSum";
+        }
+
+        return null;
     }
 
     private static string ResolveDataType(string? canonical, string value)
     {
         return canonical switch
         {
-            "FiscalDocumentNumber" => "integer",
+            "FiscalDocumentNumber" or "ShiftNumber" => "integer",
             "SettlementDate" => "date",
             "TotalSum" or "CashSum" or "ElectronicSum" or "VatSum" => "decimal",
-            "FiscalSign" or "FiscalDriveNumber" or "RegistrationNumber" or "TaxpayerInn" => "string",
+            "FiscalSign" or "FiscalDriveNumber" or "RegistrationNumber" or "TaxpayerInn"
+                or "CashierInn" or "CashierName" or "ShopName" or "CashRegisterName"
+                or "SettlementAddress" or "FiscalDocType" or "TaxationSystem" => "string",
             _ => InferDataType(value)
         };
     }
@@ -483,25 +597,19 @@ public static class ReceiptMapper
         return "string";
     }
 
-    /// <summary>
-    /// Уникальный идентификатор чека: SHA-256 по ключевым реквизитам
-    /// (ФН, ФД, ФПД, ИНН, дата/время, сумма, тип операции).
-    /// </summary>
     private static string ComputeCheckUid(Receipt receipt)
     {
         var payload = string.Join("|",
             receipt.FiscalDriveNumber,
-            receipt.FiscalDocumentNumber.ToString(CultureInfo.InvariantCulture),
-            receipt.FiscalSign,
-            receipt.TaxpayerInn,
-            receipt.SettlementDate.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture),
-            receipt.TotalSum.ToString("0.00", CultureInfo.InvariantCulture),
-            ((int)receipt.OperationType).ToString(CultureInfo.InvariantCulture));
-
+receipt.FiscalDocumentNumber.ToString(CultureInfo.InvariantCulture),
+receipt.FiscalSign,
+receipt.TaxpayerInn,
+receipt.SettlementDate.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture),
+receipt.TotalSum.ToString("0.00", CultureInfo.InvariantCulture),
+((int)receipt.OperationType).ToString(CultureInfo.InvariantCulture));
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(payload));
         return Convert.ToHexString(hash);
     }
-
     private static string ComputeRowHash(IEnumerable<RawField> fields)
     {
         var payload = string.Join("|", fields.Select(f => f.Name + "=" + f.Value));
@@ -519,6 +627,20 @@ public static class ReceiptMapper
         return value.Length >= minLength && value.Length <= maxLength && value.All(char.IsDigit);
     }
 
+    private static HashSet<string> BuildVatColumnKeySet()
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var col in VatRateColumnNames.Concat(ZeroVatColumnNames))
+        {
+            var key = Normalize(col);
+            if (key.Length > 0)
+            {
+                set.Add(key);
+            }
+        }
+
+        return set;
+    }
     private static Dictionary<string, string> BuildAliasMap()
     {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -537,4 +659,5 @@ public static class ReceiptMapper
 
         return map;
     }
+
 }

@@ -34,18 +34,25 @@ CREATE TABLE Receipts (
     ImportPackageId       INTEGER NOT NULL REFERENCES ImportPackages (Id) ON DELETE CASCADE,
     CheckUid              TEXT    NOT NULL,      -- SHA-256 уникальный идентификатор чека
     FiscalDocumentNumber  INTEGER NOT NULL,      -- ФД
-    FiscalSign            TEXT    NOT NULL,      -- ФПД
-    FiscalDriveNumber     TEXT    NOT NULL,      -- ФН
-    RegistrationNumber    TEXT    NOT NULL,      -- рег. номер ККТ
-    TaxpayerInn           TEXT    NOT NULL,      -- ИНН
-    TaxpayerName          TEXT    NULL,
+    FiscalDocType         TEXT    NULL,          -- Тип ФД
+    ShiftNumber           INTEGER NULL,          -- Номер смены
+    FiscalSign            TEXT    NOT NULL,      -- ФП / ФПД
+    FiscalDriveNumber     TEXT    NOT NULL,      -- Номер ФН
+    RegistrationNumber    TEXT    NOT NULL,      -- РНМ (рег. номер ККТ)
+    ShopName              TEXT    NULL,          -- Имя магазина
+    CashRegisterName      TEXT    NULL,          -- Имя кассы
+    SettlementAddress     TEXT    NULL,          -- Место / адрес расчётов (тег 1009)
+    CashierName           TEXT    NULL,          -- Кассир
+    CashierInn            TEXT    NULL,          -- ИНН кассира
+    TaxpayerInn           TEXT    NOT NULL,      -- ИНН налогоплательщика
+    TaxpayerName          TEXT    NULL,          -- Наименование организации (ИП / ООО)
     OperationType         TEXT    NOT NULL,      -- Income | Expense | IncomeRefund | ExpenseRefund
-    SettlementDate        TEXT    NOT NULL,      -- дата и время чека
-    TotalSum              TEXT    NOT NULL,      -- сумма чека
-    CashSum               TEXT    NOT NULL,      -- оплачено наличными
-    ElectronicSum         TEXT    NOT NULL,      -- оплачено электронными
-    VatSum                TEXT    NOT NULL,      -- сумма НДС
-    TaxationSystem        TEXT    NULL,          -- СНО
+    SettlementDate        TEXT    NOT NULL,      -- Дата и время расчёта
+    TotalSum              TEXT    NOT NULL,      -- Итого
+    CashSum               TEXT    NOT NULL,      -- Наличными
+    ElectronicSum         TEXT    NOT NULL,      -- Электронными (безнал)
+    VatSum                TEXT    NOT NULL,      -- Сумма НДС
+    TaxationSystem        TEXT    NULL,          -- Тип налогообложения (СНО)
     ValidationStatus      TEXT    NOT NULL,      -- Valid | Warning | Error
     ValidationMessage     TEXT    NULL,
     SourceRowNumber       INTEGER NOT NULL,
@@ -57,6 +64,7 @@ CREATE INDEX IX_Receipts_ImportPackageId ON Receipts (ImportPackageId);
 CREATE INDEX IX_Receipts_SettlementDate ON Receipts (SettlementDate);
 CREATE INDEX IX_Receipts_FN_FD ON Receipts (FiscalDriveNumber, FiscalDocumentNumber);
 CREATE INDEX IX_Receipts_TaxpayerInn ON Receipts (TaxpayerInn);
+CREATE INDEX IX_Receipts_CashierInn ON Receipts (CashierInn);
 CREATE INDEX IX_Receipts_RowHash ON Receipts (RowHash);
 
 CREATE TABLE SourceRequisites (

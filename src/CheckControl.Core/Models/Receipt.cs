@@ -24,22 +24,43 @@ public class Receipt
     /// <summary>Номер фискального документа (ФД).</summary>
     public long FiscalDocumentNumber { get; set; }
 
-    /// <summary>Фискальный признак документа (ФПД).</summary>
+    /// <summary>Тип фискального документа (Тип ФД).</summary>
+    public string? FiscalDocType { get; set; }
+
+    /// <summary>Номер смены.</summary>
+    public int? ShiftNumber { get; set; }
+
+    /// <summary>Фискальный признак документа (ФПД / ФП).</summary>
     public string FiscalSign { get; set; } = string.Empty;
 
     /// <summary>Номер фискального накопителя (ФН).</summary>
     public string FiscalDriveNumber { get; set; } = string.Empty;
 
-    /// <summary>Регистрационный номер ККТ.</summary>
+    /// <summary>Регистрационный номер ККТ (РНМ).</summary>
     public string RegistrationNumber { get; set; } = string.Empty;
+
+    /// <summary>Имя магазина.</summary>
+    public string? ShopName { get; set; }
+
+    /// <summary>Имя кассы.</summary>
+    public string? CashRegisterName { get; set; }
+
+    /// <summary>Место / адрес расчётов (тег 1009).</summary>
+    public string? SettlementAddress { get; set; }
+
+    /// <summary>Кассир.</summary>
+    public string? CashierName { get; set; }
+
+    /// <summary>ИНН кассира.</summary>
+    public string? CashierInn { get; set; }
 
     /// <summary>ИНН налогоплательщика (пользователя ККТ).</summary>
     public string TaxpayerInn { get; set; } = string.Empty;
 
-    /// <summary>Наименование налогоплательщика / покупателя.</summary>
+    /// <summary>Наименование налогоплательщика / организации (ИП / ООО).</summary>
     public string? TaxpayerName { get; set; }
 
-    /// <summary>Тип операции расчёта.</summary>
+    /// <summary>Тип операции расчёта (признак расчёта).</summary>
     public OperationType OperationType { get; set; }
 
     /// <summary>Дата и время расчёта.</summary>
@@ -51,13 +72,13 @@ public class Receipt
     /// <summary>Оплачено наличными.</summary>
     public decimal CashSum { get; set; }
 
-    /// <summary>Оплачено электронными средствами.</summary>
+    /// <summary>Оплачено электронными средствами (безнал).</summary>
     public decimal ElectronicSum { get; set; }
 
     /// <summary>Итоговая сумма НДС.</summary>
     public decimal VatSum { get; set; }
 
-    /// <summary>Система налогообложения (СНО).</summary>
+    /// <summary>Система налогообложения (СНО / тип налогообложения).</summary>
     public string? TaxationSystem { get; set; }
 
     /// <summary>Результат проверки чека при импорте.</summary>
