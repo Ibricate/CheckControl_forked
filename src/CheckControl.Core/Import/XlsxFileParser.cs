@@ -40,6 +40,8 @@ public static class XlsxFileParser
             .Select(GetSharedStringText)
             .ToList() ?? new List<string>();
 
+        var stylesheet = workbookPart.WorkbookStylesPart?.Stylesheet;
+
         var rows = sheetData.Elements<Row>().ToList();
         if (rows.Count < 2)
         {
@@ -50,7 +52,7 @@ public static class XlsxFileParser
         foreach (var cell in rows[0].Elements<Cell>())
         {
             var index = ColumnIndex(cell.CellReference?.Value);
-            var text = CellText(cell, sharedStrings).Trim();
+            var text = CellText(cell, sharedStrings, stylesheet).Trim();
             if (index > 0 && text.Length > 0)
             {
                 header[index] = text;
@@ -80,7 +82,7 @@ public static class XlsxFileParser
                     continue;
                 }
 
-                fields.Add(new RawField(name, CellText(cell, sharedStrings).Trim()));
+                fields.Add(new RawField(name, CellText(cell, sharedStrings, stylesheet).Trim()));
             }
 
             if (fields.Count == 0 || fields.All(f => string.IsNullOrWhiteSpace(f.Value)))
@@ -114,7 +116,7 @@ public static class XlsxFileParser
         return string.Concat(item.Elements<Run>().Select(run => run.Text?.Text ?? string.Empty));
     }
 
-    private static string CellText(Cell cell, IReadOnlyList<string> sharedStrings)
+    private static string CellText(Cell cell, IReadOnlyList<string> sharedStrings, Stylesheet? stylesheet)
     {
         var value = cell.CellValue?.InnerText ?? string.Empty;
 
@@ -138,8 +140,51 @@ public static class XlsxFileParser
                 return value == "1" ? "TRUE" : "FALSE";
             }
         }
+        else if (cell.StyleIndex is not null
+                 && IsDateFormat(stylesheet, cell.StyleIndex.Value)
+                 && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var oaDate)
+                 && oaDate is > 0 and < 2958466)
+        {
+            return DateTime.FromOADate(oaDate).ToString("dd.MM.yyyy HH:mm:ss", CultureInfo.InvariantCulture);
+        }
 
         return value;
+    }
+
+    private static bool IsDateFormat(Stylesheet? stylesheet, uint styleIndex)
+    {
+        var cellFormats = stylesheet?.CellFormats;
+        if (cellFormats is null || styleIndex >= cellFormats.Count?.Value)
+        {
+            return false;
+        }
+
+        if (cellFormats.ElementAt((int)styleIndex) is not CellFormat cellFormat || cellFormat.NumberFormatId is null)
+        {
+            return false;
+        }
+
+        var numFmtId = cellFormat.NumberFormatId.Value;
+
+        // Стандартные встроенные коды дат и времени в Excel (14–22, 45–47)
+        if ((numFmtId >= 14 && numFmtId <= 22) || (numFmtId >= 45 && numFmtId <= 47))
+        {
+            return true;
+        }
+
+        // Пользовательские форматы (numFmtId >= 164)
+        var numberingFormat = stylesheet?.NumberingFormats?
+            .Elements<NumberingFormat>()
+            .FirstOrDefault(nf => nf.NumberFormatId?.Value == numFmtId);
+
+        var code = numberingFormat?.FormatCode?.Value;
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return false;
+        }
+
+        var lower = code.ToLowerInvariant();
+        return lower.Contains('y') || lower.Contains('d') || lower.Contains('h');
     }
 
     private static int ColumnIndex(string? reference)

@@ -55,9 +55,15 @@ public class CheckControlDbContext : DbContext
             e.HasKey(x => x.Id);
 
             e.Property(x => x.CheckUid).IsRequired().HasMaxLength(64);
+            e.Property(x => x.FiscalDocType).HasMaxLength(50);
             e.Property(x => x.FiscalSign).IsRequired().HasMaxLength(20);
             e.Property(x => x.FiscalDriveNumber).IsRequired().HasMaxLength(20);
             e.Property(x => x.RegistrationNumber).IsRequired().HasMaxLength(20);
+            e.Property(x => x.ShopName).HasMaxLength(256);
+            e.Property(x => x.CashRegisterName).HasMaxLength(150);
+            e.Property(x => x.SettlementAddress).HasMaxLength(256);
+            e.Property(x => x.CashierName).HasMaxLength(150);
+            e.Property(x => x.CashierInn).HasMaxLength(12);
             e.Property(x => x.TaxpayerInn).IsRequired().HasMaxLength(12);
             e.Property(x => x.TaxpayerName).HasMaxLength(300);
             e.Property(x => x.TaxationSystem).HasMaxLength(100);
@@ -85,6 +91,7 @@ public class CheckControlDbContext : DbContext
             e.HasIndex(x => new { x.FiscalDriveNumber, x.FiscalDocumentNumber })
                 .HasDatabaseName("IX_Receipts_FN_FD");
             e.HasIndex(x => x.TaxpayerInn).HasDatabaseName("IX_Receipts_TaxpayerInn");
+            e.HasIndex(x => x.CashierInn).HasDatabaseName("IX_Receipts_CashierInn");
             e.HasIndex(x => x.RowHash).HasDatabaseName("IX_Receipts_RowHash");
         });
 
