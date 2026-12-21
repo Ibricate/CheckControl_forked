@@ -1,0 +1,114 @@
+using System.Globalization;
+
+namespace DataVault.Core.Recognition;
+
+/// <summary>Толерантный разбор дат, денежных сумм и уверенности распознавания.</summary>
+internal static class RecognitionValueParser
+{
+    private static readonly string[] DateFormats =
+    {
+        "dd.MM.yyyy HH:mm:ss", "dd.MM.yyyy HH:mm", "dd.MM.yyyy",
+        "d.M.yyyy H:mm:ss", "d.M.yyyy H:mm", "d.M.yyyy",
+        "dd.MM.yyyyTHH:mm:ss", "dd.MM.yyyyTHH:mm",
+        "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHH:mm:ss.fff", "yyyy-MM-ddTHH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd",
+        "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy HH:mm", "dd/MM/yyyy",
+        "MM/dd/yyyy HH:mm:ss", "MM/dd/yyyy HH:mm", "MM/dd/yyyy"
+    };
+
+    public static bool TryParseDate(string? text, out DateTime value)
+    {
+        value = default;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var trimmed = text.Trim();
+        if (DateTime.TryParseExact(trimmed, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out value))
+        {
+            return true;
+        }
+
+        return DateTime.TryParse(trimmed, CultureInfo.GetCultureInfo("ru-RU"), DateTimeStyles.AllowWhiteSpaces, out value)
+               || DateTime.TryParse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out value);
+    }
+
+    public static bool TryParseMoney(string? text, out decimal value)
+    {
+        value = 0m;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var s = text.Trim()
+            .Replace('\u00A0', ' ')
+            .Replace("\u2009", string.Empty)
+            .Replace(" ", string.Empty)
+            .Replace("₽", string.Empty)
+            .Replace("руб.", string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("руб", string.Empty, StringComparison.OrdinalIgnoreCase)
+            .Replace("RUB", string.Empty, StringComparison.OrdinalIgnoreCase);
+
+        if (s.Length == 0)
+        {
+            return false;
+        }
+
+        var lastComma = s.LastIndexOf(',');
+        var lastDot = s.LastIndexOf('.');
+
+        if (lastComma >= 0 && lastDot >= 0)
+        {
+            if (lastComma > lastDot)
+            {
+                s = s.Replace(".", string.Empty).Replace(',', '.');
+            }
+            else
+            {
+                s = s.Replace(",", string.Empty);
+            }
+        }
+        else if (lastComma >= 0)
+        {
+            s = s.Count(c => c == ',') > 1
+                ? s.Replace(",", string.Empty)
+                : s.Replace(',', '.');
+        }
+        else if (lastDot >= 0 && s.Count(c => c == '.') > 1)
+        {
+            s = s.Replace(".", string.Empty);
+        }
+
+        return decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+    }
+
+    /// <summary>Разбирает 0,97; 0.97; «97 %»; «97%».</summary>
+    public static bool TryParseConfidence(string? text, out double value)
+    {
+        value = 0;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var s = text.Trim().Replace(',', '.');
+        var percent = s.EndsWith('%');
+        if (percent)
+        {
+            s = s.TrimEnd('%').Trim();
+        }
+
+        if (!double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+        {
+            return false;
+        }
+
+        if (percent)
+        {
+            value /= 100.0;
+        }
+
+        return true;
+    }
+}

@@ -1,0 +1,47 @@
+{
+  "sourceName": "recognized_errors.json",
+  "recognizerName": "CheckControl OCR",
+  "recognizerVersion": "1.0",
+  "recognizedAt": "2026-12-20T11:00:00",
+  "comment": "Некорректные распознавания — не должна сохраниться ни одна запись",
+  "records": [
+    {
+      "recordNumber": 1,
+      "confidence": 0.92,
+      "documentNumber": "63001",
+      "fiscalDriveNumber": "9960440330000001",
+      "kktRegNumber": "0003000000000001",
+      "inn": "7703000001",
+      "buyerName": "ООО «Без ФПД»",
+      "receiptDate": "не дата",
+      "operationType": "Приход",
+      "total": "100,00"
+    },
+    {
+      "recordNumber": 2,
+      "confidence": 0.55,
+      "documentNumber": "63002",
+      "fiscalSign": "3000000002",
+      "fiscalDriveNumber": "12345",
+      "kktRegNumber": "0003000000000002",
+      "inn": "123",
+      "buyerName": "ООО «Ошибки форматов»",
+      "receiptDate": "20.12.2026 10:50",
+      "operationType": "Приход",
+      "total": "abc"
+    },
+    {
+      "recordNumber": 3,
+      "confidence": 0.90,
+      "documentNumber": "63003",
+      "fiscalSign": "3000000003",
+      "fiscalDriveNumber": "9960440330000003",
+      "kktRegNumber": "0003000000000003",
+      "inn": "7703000003",
+      "buyerName": "ООО «Отрицательная сумма»",
+      "receiptDate": "20.12.2026 10:55",
+      "operationType": "Неизвестная операция",
+      "total": "-5,00"
+    }
+  ]
+}

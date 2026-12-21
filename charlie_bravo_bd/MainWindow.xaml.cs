@@ -1,9 +1,13 @@
 ﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using charlie_bravo_bd.DataBase;
 using CheckControl.Core.Data;
 using CheckControl.Core.Import;
 using CheckControl.Core.Models;
+using DataVault.App;
+using FileCheck.App;
+using FiscalImport.App;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Win32;
 
@@ -18,26 +22,79 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        var dbPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "CheckControl",
-            "checkcontrol.db");
-        Directory.CreateDirectory(Path.GetDirectoryName(dbPath)!);
-
-        var options = new DbContextOptionsBuilder<CheckControlDbContext>()
-            .UseSqlite($"Data Source={dbPath}")
-            .Options;
-
-        _factory = new CheckControlDbContextFactory(options);
+        _factory = new CheckControlDbContextFactory(
+            CommonDatabase.CreateOptions<CheckControlDbContext>());
         _importService = new ImportService(_factory);
 
-        using (var db = _factory.CreateDbContext())
+        TxtDbPath.Text = "БД: " + CommonDatabase.DatabasePath;
+        RefreshAll();
+        InitializeModules();
+    }
+
+    /// <summary>
+    /// Подключает WPF-компоненты модулей к вкладкам главного окна.
+    /// Все они работают с общей БД <see cref="CommonDatabase.DatabasePath"/>,
+    /// схема которой уже создана в <see cref="App.OnStartup"/>.
+    /// </summary>
+    private void InitializeModules()
+    {
+        var samples = Path.Combine(AppContext.BaseDirectory, "Samples");
+
+        try
         {
-            DbInitializer.EnsureSchema(db);
+            FileCheckHost.Content = FileCheckBootstrapper.CreateView(new FileCheckOptions
+            {
+                DatabasePath = CommonDatabase.DatabasePath,
+                SamplesDirectory = Path.Combine(samples, "FileCheck"),
+                EnsureDatabaseCreated = false,
+                SeedBuiltInProfiles = false,
+                SeedDemoOnFirstRun = false
+            });
+        }
+        catch (Exception ex)
+        {
+            FileCheckHost.Content = CreateModuleError("FileCheck", ex);
         }
 
-        TxtDbPath.Text = "БД: " + dbPath;
-        RefreshAll();
+        try
+        {
+            FiscalImportHost.Content = FiscalImportBootstrapper.CreateView(new FiscalImportOptions
+            {
+                DatabasePath = CommonDatabase.DatabasePath,
+                SamplesDirectory = samples,
+                EnsureDatabaseCreated = false,
+                SeedDemoOnFirstRun = false
+            });
+        }
+        catch (Exception ex)
+        {
+            FiscalImportHost.Content = CreateModuleError("FiscalImport", ex);
+        }
+
+        try
+        {
+            DataVaultHost.Content = DataVaultBootstrapper.CreateView(new DataVaultOptions
+            {
+                DatabasePath = CommonDatabase.DatabasePath,
+                SamplesDirectory = Path.Combine(samples, "DataVault"),
+                EnsureDatabaseCreated = false,
+                SeedDemoOnFirstRun = false
+            });
+        }
+        catch (Exception ex)
+        {
+            DataVaultHost.Content = CreateModuleError("DataVault", ex);
+        }
+    }
+
+    private static TextBlock CreateModuleError(string moduleName, Exception ex)
+    {
+        return new TextBlock
+        {
+            Margin = new Thickness(16),
+            TextWrapping = TextWrapping.Wrap,
+            Text = $"Не удалось загрузить модуль {moduleName}.{Environment.NewLine}{Environment.NewLine}{ex}"
+        };
     }
 
     private void RefreshAll()

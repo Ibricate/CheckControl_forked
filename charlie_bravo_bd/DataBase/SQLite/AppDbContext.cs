@@ -1,4 +1,5 @@
-﻿using charlie_bravo_bd.DataBase.SQLite;
+﻿using charlie_bravo_bd.DataBase;
+using charlie_bravo_bd.DataBase.SQLite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using System;
@@ -31,8 +32,7 @@ public class AppDbContext : DbContext
     {
         if (!optionsBuilder.IsConfigured)
         {
-            var dbPath = Path.Combine(AppContext.BaseDirectory, "fiscal_local.db");
-            optionsBuilder.UseSqlite($"Data Source={dbPath}");
+            optionsBuilder.UseSqlite($"Data Source={CommonDatabase.DatabasePath}");
         }
     }
 
@@ -45,7 +45,7 @@ public class AppDbContext : DbContext
         // 1. TaxSystems
         modelBuilder.Entity<TaxSystem>(entity =>
         {
-            entity.ToTable("TaxSystems");
+            entity.ToTable("CharlieTaxSystems");
             entity.HasKey(e => e.Code);
             entity.Property(e => e.Code).ValueGeneratedNever();
             entity.Property(e => e.CsvName).HasMaxLength(50).IsRequired();
@@ -65,7 +65,7 @@ public class AppDbContext : DbContext
         // 2. PaymentTypes
         modelBuilder.Entity<PaymentType>(entity =>
         {
-            entity.ToTable("PaymentTypes");
+            entity.ToTable("CharliePaymentTypes");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.Code).HasMaxLength(30).IsRequired();
@@ -84,7 +84,7 @@ public class AppDbContext : DbContext
         // 3. VatRates
         modelBuilder.Entity<VatRate>(entity =>
         {
-            entity.ToTable("VatRates");
+            entity.ToTable("CharlieVatRates");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.Code).HasMaxLength(20).IsRequired();
@@ -108,7 +108,7 @@ public class AppDbContext : DbContext
         // 4. Receipts
         modelBuilder.Entity<Receipt>(entity =>
         {
-            entity.ToTable("Receipts");
+            entity.ToTable("CharlieReceipts");
             entity.HasKey(e => e.Id);
 
             entity.Property(e => e.FiscalDocType).HasMaxLength(50).IsRequired();
@@ -134,10 +134,10 @@ public class AppDbContext : DbContext
 
             entity.HasIndex(e => new { e.FnNumber, e.FiscalDocNumber })
                   .IsUnique()
-                  .HasDatabaseName("IX_Receipts_FnNumber_FiscalDocNumber");
+                  .HasDatabaseName("IX_CharlieReceipts_FnNumber_FiscalDocNumber");
 
             entity.HasIndex(e => e.IssuedAt)
-                  .HasDatabaseName("IX_Receipts_IssuedAt");
+                  .HasDatabaseName("IX_CharlieReceipts_IssuedAt");
 
             entity.HasOne(e => e.TaxSystem)
                   .WithMany(ts => ts.Receipts)
@@ -148,12 +148,12 @@ public class AppDbContext : DbContext
         // 5. ReceiptPayments
         modelBuilder.Entity<ReceiptPayment>(entity =>
         {
-            entity.ToTable("ReceiptPayments");
+            entity.ToTable("CharlieReceiptPayments");
             entity.HasKey(e => e.Id);
 
             entity.HasIndex(e => new { e.ReceiptId, e.PaymentTypeId })
                   .IsUnique()
-                  .HasDatabaseName("UQ_ReceiptPayments_Receipt_Type");
+                  .HasDatabaseName("UQ_CharlieReceiptPayments_Receipt_Type");
 
             entity.HasOne(e => e.Receipt)
                   .WithMany(r => r.Payments)
@@ -169,12 +169,12 @@ public class AppDbContext : DbContext
         // 6. ReceiptVatAmounts
         modelBuilder.Entity<ReceiptVatAmount>(entity =>
         {
-            entity.ToTable("ReceiptVatAmounts");
+            entity.ToTable("CharlieReceiptVatAmounts");
             entity.HasKey(e => e.Id);
 
             entity.HasIndex(e => new { e.ReceiptId, e.VatRateId })
                   .IsUnique()
-                  .HasDatabaseName("UQ_ReceiptVatAmounts_Receipt_Rate");
+                  .HasDatabaseName("UQ_CharlieReceiptVatAmounts_Receipt_Rate");
 
             entity.HasOne(e => e.Receipt)
                   .WithMany(r => r.VatAmounts)
@@ -190,9 +190,9 @@ public class AppDbContext : DbContext
         // 7. LimitParameterTypes
         modelBuilder.Entity<LimitParameterType>(entity =>
         {
-        entity.ToTable("LimitParameterTypes", t =>
+        entity.ToTable("CharlieLimitParameterTypes", t =>
         {
-            t.HasCheckConstraint("CK_LimitParameterTypes_UnitType", "UnitType IN ('KOPECKS', 'PERCENT', 'COUNT')");
+            t.HasCheckConstraint("CK_CharlieLimitParameterTypes_UnitType", "UnitType IN ('KOPECKS', 'PERCENT', 'COUNT')");
         });
 
         entity.HasKey(e => e.Id);
@@ -213,10 +213,10 @@ new LimitParameterType { Id = 4, Code = "MAX_CASH_SHARE", Name = "Порог д�
         // 8. ControlLimits
         modelBuilder.Entity<ControlLimit>(entity =>
         {
-            entity.ToTable("ControlLimits", t =>
+            entity.ToTable("CharlieControlLimits", t =>
             {
-                t.HasCheckConstraint("CK_ControlLimits_ValidPeriod", "ValidTo IS NULL OR ValidTo >= ValidFrom");
-                t.HasCheckConstraint("CK_ControlLimits_SingleValue", "(AmountKopecks IS NOT NULL AND DecimalValue IS NULL) OR (AmountKopecks IS NULL AND DecimalValue IS NOT NULL)");
+                t.HasCheckConstraint("CK_CharlieControlLimits_ValidPeriod", "ValidTo IS NULL OR ValidTo >= ValidFrom");
+                t.HasCheckConstraint("CK_CharlieControlLimits_SingleValue", "(AmountKopecks IS NOT NULL AND DecimalValue IS NULL) OR (AmountKopecks IS NULL AND DecimalValue IS NOT NULL)");
             });
 
             entity.HasKey(e => e.Id);
@@ -231,7 +231,7 @@ new LimitParameterType { Id = 4, Code = "MAX_CASH_SHARE", Name = "Порог д�
                   .HasDefaultValueSql("strftime('%Y-%m-%dT%H:%M:%SZ', 'now')");
 
             entity.HasIndex(e => new { e.ParameterTypeId, e.IsActive, e.ValidFrom, e.ValidTo })
-                  .HasDatabaseName("IX_ControlLimits_Param_Period");
+                  .HasDatabaseName("IX_CharlieControlLimits_Param_Period");
 
             entity.HasOne(e => e.ParameterType)
                   .WithMany(pt => pt.ControlLimits)
@@ -268,7 +268,7 @@ new LimitParameterType { Id = 4, Code = "MAX_CASH_SHARE", Name = "Порог д�
         // 9. SavedReports
         modelBuilder.Entity<SavedReport>(entity =>
         {
-            entity.ToTable("SavedReports");
+            entity.ToTable("CharlieSavedReports");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
             entity.Property(e => e.SellerName).HasMaxLength(256);

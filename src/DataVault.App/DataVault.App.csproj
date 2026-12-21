@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- WPF-компонент (class library). Автономный запуск обеспечивает проект DataVault.Host. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>DataVault.App</RootNamespace>
+    <AssemblyName>DataVault.App</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DataVault.Core\DataVault.Core.csproj" />
+  </ItemGroup>
+
+</Project>

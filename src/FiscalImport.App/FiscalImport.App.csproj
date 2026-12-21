@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- WPF-компонент (class library). Автономный запуск обеспечивает проект FiscalImport.Host. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>FiscalImport.App</RootNamespace>
+    <AssemblyName>FiscalImport.App</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FiscalImport.Core\FiscalImport.Core.csproj" />
+  </ItemGroup>
+
+</Project>
