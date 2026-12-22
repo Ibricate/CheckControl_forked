@@ -1,29 +1,29 @@
-﻿IF OBJECT_ID(N'dbo.TaxSystems', N'U') IS NULL
-CREATE TABLE dbo.TaxSystems (
+IF OBJECT_ID(N'dbo.CharlieTaxSystems', N'U') IS NULL
+CREATE TABLE dbo.CharlieTaxSystems (
     Code INT NOT NULL PRIMARY KEY,
     CsvName NVARCHAR(50) NOT NULL,      -- Значение в CSV (например, N'ПАТЕНТ')
     ShortName NVARCHAR(50) NOT NULL,
     FullName NVARCHAR(150) NOT NULL
 );
 
-IF OBJECT_ID(N'dbo.PaymentTypes', N'U') IS NULL
-CREATE TABLE dbo.PaymentTypes (
+IF OBJECT_ID(N'dbo.CharliePaymentTypes', N'U') IS NULL
+CREATE TABLE dbo.CharliePaymentTypes (
     Id INT NOT NULL PRIMARY KEY,
     Code NVARCHAR(30) NOT NULL,
     CsvColumnName NVARCHAR(100) NOT NULL,
     Name NVARCHAR(100) NOT NULL
 );
 
-IF OBJECT_ID(N'dbo.VatRates', N'U') IS NULL
-CREATE TABLE dbo.VatRates (
+IF OBJECT_ID(N'dbo.CharlieVatRates', N'U') IS NULL
+CREATE TABLE dbo.CharlieVatRates (
     Id INT NOT NULL PRIMARY KEY,
     Code NVARCHAR(20) NOT NULL,
     CsvColumnName NVARCHAR(50) NOT NULL,
     Name NVARCHAR(100) NOT NULL
 );
 
-IF OBJECT_ID(N'dbo.Receipts', N'U') IS NULL
-CREATE TABLE dbo.Receipts (
+IF OBJECT_ID(N'dbo.CharlieReceipts', N'U') IS NULL
+CREATE TABLE dbo.CharlieReceipts (
     Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
 
     -- Фискальные реквизиты
@@ -59,50 +59,50 @@ CREATE TABLE dbo.Receipts (
     -- Итог чека в копейках
     TotalAmountKopecks BIGINT NOT NULL,            -- Итого
 
-    CONSTRAINT FK_Receipts_TaxSystems
-        FOREIGN KEY (TaxSystemCode) REFERENCES dbo.TaxSystems (Code)
+    CONSTRAINT FK_CharlieReceipts_TaxSystems
+        FOREIGN KEY (TaxSystemCode) REFERENCES dbo.CharlieTaxSystems (Code)
 );
 
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes
-    WHERE name = N'IX_Receipts_FnNumber_FiscalDocNumber' AND object_id = OBJECT_ID(N'dbo.Receipts')
+    WHERE name = N'IX_CharlieReceipts_FnNumber_FiscalDocNumber' AND object_id = OBJECT_ID(N'dbo.CharlieReceipts')
 )
-CREATE UNIQUE INDEX IX_Receipts_FnNumber_FiscalDocNumber
-    ON dbo.Receipts (FnNumber, FiscalDocNumber);
+CREATE UNIQUE INDEX IX_CharlieReceipts_FnNumber_FiscalDocNumber
+    ON dbo.CharlieReceipts (FnNumber, FiscalDocNumber);
 
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes
-    WHERE name = N'IX_Receipts_IssuedAt' AND object_id = OBJECT_ID(N'dbo.Receipts')
+    WHERE name = N'IX_CharlieReceipts_IssuedAt' AND object_id = OBJECT_ID(N'dbo.CharlieReceipts')
 )
-CREATE INDEX IX_Receipts_IssuedAt
-    ON dbo.Receipts (IssuedAt);
+CREATE INDEX IX_CharlieReceipts_IssuedAt
+    ON dbo.CharlieReceipts (IssuedAt);
 
 -- Разбивка суммы чека по формам оплаты (6 колонок CSV)
-IF OBJECT_ID(N'dbo.ReceiptPayments', N'U') IS NULL
-CREATE TABLE dbo.ReceiptPayments (
+IF OBJECT_ID(N'dbo.CharlieReceiptPayments', N'U') IS NULL
+CREATE TABLE dbo.CharlieReceiptPayments (
     Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     ReceiptId INT NOT NULL,
     PaymentTypeId INT NOT NULL,
     AmountKopecks BIGINT NOT NULL,
-    CONSTRAINT FK_ReceiptPayments_Receipts
-        FOREIGN KEY (ReceiptId) REFERENCES dbo.Receipts (Id) ON DELETE CASCADE,
-    CONSTRAINT FK_ReceiptPayments_PaymentTypes
-        FOREIGN KEY (PaymentTypeId) REFERENCES dbo.PaymentTypes (Id),
-    CONSTRAINT UQ_ReceiptPayments_Receipt_Type
+    CONSTRAINT FK_CharlieReceiptPayments_Receipts
+        FOREIGN KEY (ReceiptId) REFERENCES dbo.CharlieReceipts (Id) ON DELETE CASCADE,
+    CONSTRAINT FK_CharlieReceiptPayments_PaymentTypes
+        FOREIGN KEY (PaymentTypeId) REFERENCES dbo.CharliePaymentTypes (Id),
+    CONSTRAINT UQ_CharlieReceiptPayments_Receipt_Type
         UNIQUE (ReceiptId, PaymentTypeId)
 );
 
 -- Разбивка суммы чека по ставкам НДС (12 колонок CSV)
-IF OBJECT_ID(N'dbo.ReceiptVatAmounts', N'U') IS NULL
-CREATE TABLE dbo.ReceiptVatAmounts (
+IF OBJECT_ID(N'dbo.CharlieReceiptVatAmounts', N'U') IS NULL
+CREATE TABLE dbo.CharlieReceiptVatAmounts (
     Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     ReceiptId INT NOT NULL,
     VatRateId INT NOT NULL,
     AmountKopecks BIGINT NOT NULL,
-    CONSTRAINT FK_ReceiptVatAmounts_Receipts
-        FOREIGN KEY (ReceiptId) REFERENCES dbo.Receipts (Id) ON DELETE CASCADE,
-    CONSTRAINT FK_ReceiptVatAmounts_VatRates
-        FOREIGN KEY (VatRateId) REFERENCES dbo.VatRates (Id),
-    CONSTRAINT UQ_ReceiptVatAmounts_Receipt_Rate
+    CONSTRAINT FK_CharlieReceiptVatAmounts_Receipts
+        FOREIGN KEY (ReceiptId) REFERENCES dbo.CharlieReceipts (Id) ON DELETE CASCADE,
+    CONSTRAINT FK_CharlieReceiptVatAmounts_VatRates
+        FOREIGN KEY (VatRateId) REFERENCES dbo.CharlieVatRates (Id),
+    CONSTRAINT UQ_CharlieReceiptVatAmounts_Receipt_Rate
         UNIQUE (ReceiptId, VatRateId)
 );

@@ -1,0 +1,60 @@
+{
+  "sourceName": "recognized_ok.json",
+  "recognizerName": "CheckControl OCR",
+  "recognizerVersion": "1.0",
+  "recognizedAt": "2026-12-20T09:30:00",
+  "comment": "Три корректно распознанных документа — все должны сохраниться",
+  "records": [
+    {
+      "recordNumber": 1,
+      "confidence": 0.96,
+      "documentNumber": "61001",
+      "fiscalSign": "1000000001",
+      "fiscalDriveNumber": "9960440310000001",
+      "kktRegNumber": "0001000000000001",
+      "inn": "7701000001",
+      "buyerName": "ООО «Образец»",
+      "receiptDate": "20.12.2026 09:15",
+      "operationType": "Приход",
+      "total": "1540,50",
+      "cash": "1540,50",
+      "electronic": "0",
+      "vat": "256,75",
+      "taxSystem": "УСН"
+    },
+    {
+      "recordNumber": 2,
+      "confidence": 0.91,
+      "documentNumber": "61002",
+      "fiscalSign": "1000000002",
+      "fiscalDriveNumber": "9960440310000002",
+      "kktRegNumber": "0001000000000002",
+      "inn": "770100000002",
+      "buyerName": "ИП Петров П. П.",
+      "receiptDate": "20.12.2026 09:20",
+      "operationType": "Расход",
+      "total": "720,00",
+      "cash": "0",
+      "electronic": "720,00",
+      "vat": "120,00",
+      "taxSystem": "ОСН"
+    },
+    {
+      "recordNumber": 3,
+      "confidence": "88 %",
+      "documentNumber": "61003",
+      "fiscalSign": "1000000003",
+      "fiscalDriveNumber": "9960440310000003",
+      "kktRegNumber": "0001000000000003",
+      "inn": "7701000003",
+      "buyerName": "ООО «Пример»",
+      "receiptDate": "2026-12-20T09:25",
+      "operationType": "1",
+      "total": "1 200,00",
+      "cash": "1 200,00",
+      "electronic": "0",
+      "vat": "200,00",
+      "taxSystem": "ПСН"
+    }
+  ]
+}

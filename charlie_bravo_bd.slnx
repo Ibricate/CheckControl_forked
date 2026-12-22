@@ -2,4 +2,10 @@
   <Project Path="charlie_bravo_bd/charlie_bravo_bd.csproj" Id="93f0bfe9-c949-4ad0-98bf-53e7d5541f5c" />
   <Project Path="src/CheckControl.Core/CheckControl.Core.csproj" />
   <Project Path="src/CheckControl.App/CheckControl.App.csproj" />
+  <Project Path="src/FileCheck.Core/FileCheck.Core.csproj" />
+  <Project Path="src/FileCheck.App/FileCheck.App.csproj" />
+  <Project Path="src/FiscalImport.Core/FiscalImport.Core.csproj" />
+  <Project Path="src/FiscalImport.App/FiscalImport.App.csproj" />
+  <Project Path="src/DataVault.Core/DataVault.Core.csproj" />
+  <Project Path="src/DataVault.App/DataVault.App.csproj" />
 </Solution>

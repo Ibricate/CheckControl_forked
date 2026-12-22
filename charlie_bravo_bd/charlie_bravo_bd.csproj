@@ -18,6 +18,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\src\CheckControl.Core\CheckControl.Core.csproj" />
+    <ProjectReference Include="..\src\FileCheck.App\FileCheck.App.csproj" />
+    <ProjectReference Include="..\src\FiscalImport.App\FiscalImport.App.csproj" />
+    <ProjectReference Include="..\src\DataVault.App\DataVault.App.csproj" />
   </ItemGroup>
     <ItemGroup>
 		<None Update="Samples\**\*">

@@ -1,10 +1,10 @@
-﻿-- 1. Ежедневная аналитика по магазинам, кассам и СНО
+-- 1. Ежедневная аналитика по магазинам, кассам и СНО
 CREATE OR ALTER VIEW dbo.vw_DailyAnalytics AS
 WITH VatPerReceipt AS (
     SELECT
         ReceiptId,
         COALESCE(SUM(CASE WHEN VatRateId NOT IN (1, 2) THEN AmountKopecks ELSE 0 END), 0) AS VatKopecks
-    FROM dbo.ReceiptVatAmounts
+    FROM dbo.CharlieReceiptVatAmounts
     GROUP BY ReceiptId
 )
 SELECT
@@ -31,15 +31,15 @@ SELECT
             ELSE 0
         END
     ), 0) AS NetVatKopecks
-FROM dbo.Receipts r
-JOIN dbo.TaxSystems ts ON ts.Code = r.TaxSystemCode
+FROM dbo.CharlieReceipts r
+JOIN dbo.CharlieTaxSystems ts ON ts.Code = r.TaxSystemCode
 LEFT JOIN VatPerReceipt v ON v.ReceiptId = r.Id
 GROUP BY CAST(r.IssuedAt AS DATE), r.SellerName, r.CashboxName, r.TaxSystemCode, ts.ShortName;
 GO
 
 -- 2. Таблица зафиксированных отчётов
-IF OBJECT_ID(N'dbo.SavedReports', N'U') IS NULL
-CREATE TABLE dbo.SavedReports (
+IF OBJECT_ID(N'dbo.CharlieSavedReports', N'U') IS NULL
+CREATE TABLE dbo.CharlieSavedReports (
     Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     Title NVARCHAR(200) NOT NULL,
     PeriodStart DATE NOT NULL,
@@ -54,7 +54,7 @@ CREATE TABLE dbo.SavedReports (
     ReceiptsCount INT NOT NULL,
     LimitExceeded BIT NOT NULL DEFAULT 0,
     Notes NVARCHAR(500) NULL,
-    CONSTRAINT FK_SavedReports_TaxSystems
-        FOREIGN KEY (TaxSystemCode) REFERENCES dbo.TaxSystems (Code)
+    CONSTRAINT FK_CharlieSavedReports_TaxSystems
+        FOREIGN KEY (TaxSystemCode) REFERENCES dbo.CharlieTaxSystems (Code)
 );
 GO

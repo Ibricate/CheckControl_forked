@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER VIEW dbo.vw_DailyAnalytics AS
+CREATE OR ALTER VIEW dbo.vw_DailyAnalytics AS
 SELECT
     CAST(r.IssuedAt AS DATE) AS ReportDate,
     r.TaxSystemCode,
@@ -21,14 +21,14 @@ SELECT
             ELSE 0
         END
     ), 0) AS NetVatKopecks
-FROM dbo.Receipts r
-JOIN dbo.TaxSystems ts ON ts.Code = r.TaxSystemCode
+FROM dbo.CharlieReceipts r
+JOIN dbo.CharlieTaxSystems ts ON ts.Code = r.TaxSystemCode
 GROUP BY CAST(r.IssuedAt AS DATE), r.TaxSystemCode, ts.ShortName;
 GO
 
 -- 2. Таблица для сохранения зафиксированных отчётов
-IF OBJECT_ID(N'dbo.SavedReports', N'U') IS NULL
-CREATE TABLE dbo.SavedReports (
+IF OBJECT_ID(N'dbo.CharlieSavedReports', N'U') IS NULL
+CREATE TABLE dbo.CharlieSavedReports (
     Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     Title NVARCHAR(200) NOT NULL,
     PeriodStart DATE NOT NULL,
@@ -42,7 +42,7 @@ CREATE TABLE dbo.SavedReports (
     ReceiptsCount INT NOT NULL,
     LimitExceeded BIT NOT NULL DEFAULT 0,
     Notes NVARCHAR(500) NULL,
-    CONSTRAINT FK_SavedReports_TaxSystems
-        FOREIGN KEY (TaxSystemCode) REFERENCES dbo.TaxSystems (Code)
+    CONSTRAINT FK_CharlieSavedReports_TaxSystems
+        FOREIGN KEY (TaxSystemCode) REFERENCES dbo.CharlieTaxSystems (Code)
 );
 GO
